@@ -5,13 +5,38 @@ import { BenefitsSection } from "@/components/sections/benefits-section";
 import { ContactSection } from "@/components/sections/contact-section";
 import { HeroSection } from "@/components/sections/hero-section";
 
-export default function Home() {
+type HomePageProps = {
+  searchParams: Promise<{
+    brand?: string | string[];
+    category?: string | string[];
+    price?: string | string[];
+    query?: string | string[];
+    sort?: string | string[];
+  }>;
+};
+
+export default async function Home({ searchParams }: HomePageProps) {
+  const { brand, category, price, query, sort } = await searchParams;
+  const firstValue = (value?: string | string[]) =>
+    Array.isArray(value) ? value[0] : value;
+  const requestedCategory = firstValue(category);
+  const initialCategory =
+    requestedCategory === "gamer" || requestedCategory === "estudo"
+      ? requestedCategory
+      : "todos";
+
   return (
     <>
       <SiteHeader />
       <main>
         <HeroSection />
-        <CatalogSection />
+        <CatalogSection
+          initialBrand={firstValue(brand) ?? "all"}
+          initialCategory={initialCategory}
+          initialPriceRange={firstValue(price) ?? "all"}
+          initialQuery={firstValue(query) ?? ""}
+          initialSortOrder={firstValue(sort) ?? "recommended"}
+        />
         <BenefitsSection />
         <ContactSection />
       </main>

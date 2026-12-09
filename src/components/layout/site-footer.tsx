@@ -1,9 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <a className="brand footer-brand" href="#" aria-label="Castro Notebooks, início">
+      <Link className="brand footer-brand" href="/" aria-label="Castro Notebooks, início">
         <Image
           className="brand-logo"
           src="/images/castro-notebooks-symbol.png"
@@ -11,7 +12,7 @@ export function SiteFooter() {
           width={600}
           height={316}
         />
-      </a>
+      </Link>
       <span>Seu próximo notebook, sem complicação.</span>
       <span>© {new Date().getFullYear()} Castro Notebooks</span>
     </footer>

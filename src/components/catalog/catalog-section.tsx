@@ -1,41 +1,149 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { products, type ProductCategory } from "@/data/products";
 import { ProductCard } from "@/components/catalog/product-card";
+import { WHATSAPP_CATALOG_URL } from "@/lib/whatsapp";
 
 type CatalogFilter = "todos" | ProductCategory;
+type PriceRange = "all" | "up-to-2000" | "2000-to-4000" | "4000-to-6000" | "over-6000";
+type SortOrder = "recommended" | "price-asc" | "price-desc" | "name";
+
+type CatalogSectionProps = {
+  initialBrand: string;
+  initialCategory: CatalogFilter;
+  initialPriceRange: string;
+  initialQuery: string;
+  initialSortOrder: string;
+};
 
 const filters: { id: CatalogFilter; label: string }[] = [
   { id: "todos", label: "Todos" },
-  { id: "trabalho", label: "Trabalho" },
-  { id: "estudo", label: "Estudo" },
-  { id: "desempenho", label: "Alto desempenho" },
+  { id: "gamer", label: "Gamer" },
+  { id: "estudo", label: "Estudo & Trabalho" },
 ];
 
-export function CatalogSection() {
-  const [activeFilter, setActiveFilter] = useState<CatalogFilter>("todos");
-  const [query, setQuery] = useState("");
+const priceRanges: { id: PriceRange; label: string }[] = [
+  { id: "all", label: "Todas as faixas" },
+  { id: "up-to-2000", label: "Até R$ 2.000" },
+  { id: "2000-to-4000", label: "R$ 2.000 a R$ 4.000" },
+  { id: "4000-to-6000", label: "R$ 4.000 a R$ 6.000" },
+  { id: "over-6000", label: "Acima de R$ 6.000" },
+];
+
+const sortOrders: { id: SortOrder; label: string }[] = [
+  { id: "recommended", label: "Recomendados" },
+  { id: "price-asc", label: "Menor preço" },
+  { id: "price-desc", label: "Maior preço" },
+  { id: "name", label: "Nome A–Z" },
+];
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR");
+}
+
+function getPriceValue(price: string) {
+  return Number(price.replace(/[^\d,]/g, "").replace(",", "."));
+}
+
+function matchesPriceRange(price: number, range: PriceRange) {
+  switch (range) {
+    case "up-to-2000":
+      return price <= 2000;
+    case "2000-to-4000":
+      return price > 2000 && price <= 4000;
+    case "4000-to-6000":
+      return price > 4000 && price <= 6000;
+    case "over-6000":
+      return price > 6000;
+    default:
+      return true;
+  }
+}
+
+function isPriceRange(value: string): value is PriceRange {
+  return priceRanges.some((range) => range.id === value);
+}
+
+function isSortOrder(value: string): value is SortOrder {
+  return sortOrders.some((order) => order.id === value);
+}
+
+export function CatalogSection({
+  initialBrand,
+  initialCategory,
+  initialPriceRange,
+  initialQuery,
+  initialSortOrder,
+}: CatalogSectionProps) {
+  const brands = useMemo(
+    () => [...new Set(products.map((product) => product.brand))].sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [],
+  );
+
+  const [activeFilter] = useState<CatalogFilter>(initialCategory);
+  const [query, setQuery] = useState(initialQuery);
+  const [selectedBrand, setSelectedBrand] = useState(
+    initialBrand === "all" || brands.includes(initialBrand) ? initialBrand : "all",
+  );
+  const [priceRange, setPriceRange] = useState<PriceRange>(
+    isPriceRange(initialPriceRange) ? initialPriceRange : "all",
+  );
+  const [sortOrder, setSortOrder] = useState<SortOrder>(
+    isSortOrder(initialSortOrder) ? initialSortOrder : "recommended",
+  );
   const searchInput = useRef<HTMLInputElement>(null);
 
   const filteredProducts = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+    const normalizedQuery = normalizeSearch(query.trim());
 
-    return products.filter((product) => {
+    const matchingProducts = products.filter((product) => {
       const matchesCategory =
         activeFilter === "todos" || product.category.includes(activeFilter);
-      const searchableText = [
-        product.brand,
-        product.name,
-        product.description,
-        ...product.specs,
-      ]
-        .join(" ")
-        .toLocaleLowerCase("pt-BR");
+      const matchesBrand = selectedBrand === "all" || product.brand === selectedBrand;
+      const matchesPrice = matchesPriceRange(getPriceValue(product.price), priceRange);
+      const searchableText = normalizeSearch(
+        [
+          product.brand,
+          product.name,
+          product.description,
+          product.tag,
+          product.price,
+          ...product.specs,
+        ].join(" "),
+      );
 
-      return matchesCategory && searchableText.includes(normalizedQuery);
+      return (
+        matchesCategory &&
+        matchesBrand &&
+        matchesPrice &&
+        searchableText.includes(normalizedQuery)
+      );
     });
-  }, [activeFilter, query]);
+
+    if (sortOrder === "recommended") return matchingProducts;
+
+    return [...matchingProducts].sort((a, b) => {
+      if (sortOrder === "price-asc") {
+        return getPriceValue(a.price) - getPriceValue(b.price);
+      }
+      if (sortOrder === "price-desc") {
+        return getPriceValue(b.price) - getPriceValue(a.price);
+      }
+      return a.name.localeCompare(b.name, "pt-BR");
+    });
+  }, [activeFilter, priceRange, query, selectedBrand, sortOrder]);
+
+  const hasActiveFilters =
+    activeFilter !== "todos" ||
+    query.trim() !== "" ||
+    selectedBrand !== "all" ||
+    priceRange !== "all" ||
+    sortOrder !== "recommended";
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
@@ -56,41 +164,102 @@ export function CatalogSection() {
           <div className="eyebrow"><span className="eyebrow-dot" /> Catálogo</div>
           <h2>Encontre o seu <span>match.</span></h2>
         </div>
-        <p>Modelos para diferentes rotinas, com atendimento<br className="desktop-break" /> para ajudar você a decidir.</p>
+        <div className="catalog-heading-actions">
+          <p>Modelos disponíveis na loja. Consulte condições e disponibilidade.</p>
+          <a
+            className="button catalog-whatsapp-button"
+            href={WHATSAPP_CATALOG_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Ver catálogo no WhatsApp <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
 
-      <div className="catalog-tools">
-        <div className="filter-list" role="group" aria-label="Filtrar notebooks por categoria">
-          {filters.map((filter) => (
-            <button
-              className={`filter-button${activeFilter === filter.id ? " is-active" : ""}`}
-              key={filter.id}
-              type="button"
-              aria-pressed={activeFilter === filter.id}
-              onClick={() => setActiveFilter(filter.id)}
-            >
-              {filter.label}
-              {filter.id === "todos" && <span>{String(products.length).padStart(2, "0")}</span>}
-            </button>
-          ))}
+      <form action="/#catalogo" className="catalog-tools" method="get">
+        <input type="hidden" name="category" value={activeFilter} />
+        <div className="catalog-tools-primary">
+          <nav className="filter-list" aria-label="Filtrar notebooks por categoria">
+            {filters.map((filter) => (
+              <Link
+                className={`filter-button${activeFilter === filter.id ? " is-active" : ""}`}
+                href={filter.id === "todos" ? "/#catalogo" : `/?category=${filter.id}#catalogo`}
+                key={filter.id}
+                aria-current={activeFilter === filter.id ? "page" : undefined}
+              >
+                {filter.label}
+                {filter.id === "todos" && <span>{String(products.length).padStart(2, "0")}</span>}
+              </Link>
+            ))}
+          </nav>
+          <label className="search-box">
+            <span className="search-icon" aria-hidden="true">⌕</span>
+            <span className="sr-only">Buscar por notebook, marca ou especificação</span>
+            <input
+              ref={searchInput}
+              type="search"
+              name="query"
+              placeholder="Buscar notebook, marca ou especificação..."
+              autoComplete="off"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <kbd>⌘ K</kbd>
+          </label>
         </div>
-        <label className="search-box">
-          <span className="search-icon" aria-hidden="true">⌕</span>
-          <span className="sr-only">Buscar notebooks</span>
-          <input
-            ref={searchInput}
-            type="search"
-            placeholder="Buscar modelo..."
-            autoComplete="off"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <kbd>⌘ K</kbd>
-        </label>
-      </div>
+        <div className="catalog-filters">
+          <label className="catalog-filter">
+            <span>Marca</span>
+            <select name="brand" value={selectedBrand} onChange={(event) => setSelectedBrand(event.target.value)}>
+              <option value="all">Todas as marcas</option>
+              {brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+            </select>
+          </label>
+          <label className="catalog-filter">
+            <span>Faixa de preço</span>
+            <select
+              name="price"
+              value={priceRange}
+              onChange={(event) => {
+                if (isPriceRange(event.target.value)) setPriceRange(event.target.value);
+              }}
+            >
+              {priceRanges.map((range) => (
+                <option key={range.id} value={range.id}>{range.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="catalog-filter">
+            <span>Ordenar por</span>
+            <select
+              name="sort"
+              value={sortOrder}
+              onChange={(event) => {
+                if (isSortOrder(event.target.value)) setSortOrder(event.target.value);
+              }}
+            >
+              {sortOrders.map((order) => (
+                <option key={order.id} value={order.id}>{order.label}</option>
+              ))}
+            </select>
+          </label>
+          <button className="apply-filters-button" type="submit">Aplicar filtros</button>
+          {hasActiveFilters && (
+            <Link className="clear-filters-button" href="/#catalogo">
+              Limpar filtros
+            </Link>
+          )}
+        </div>
+        <p className="catalog-results" aria-live="polite">
+          {filteredProducts.length === 1
+            ? "1 notebook encontrado"
+            : `${filteredProducts.length} notebooks encontrados`}
+        </p>
+      </form>
 
       {filteredProducts.length > 0 ? (
-        <div className="product-grid" aria-live="polite">
+        <div className={`product-grid${filteredProducts.length === 1 ? " product-grid-single" : ""}`} aria-live="polite">
           {filteredProducts.map((product) => (
             <ProductCard key={`${product.brand}-${product.name}`} product={product} />
           ))}
