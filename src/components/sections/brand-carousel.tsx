@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCatalog } from "@/lib/catalog-context";
 
@@ -12,6 +12,46 @@ export function BrandCarousel() {
   const { products } = useCatalog();
   const brands = [...new Set(products.map(({ brand }) => brand))].sort();
   const trackRef = useRef<HTMLUListElement>(null);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function syncPreference() {
+      setReducedMotion(preference.matches);
+    }
+    syncPreference();
+    preference.addEventListener("change", syncPreference);
+    return () => preference.removeEventListener("change", syncPreference);
+  }, []);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || paused || reducedMotion || !("IntersectionObserver" in window)) return;
+
+    let isVisible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+    }, { threshold: 0.5 });
+    observer.observe(track);
+    const timer = window.setInterval(() => {
+      if (!isVisible || document.hidden || track.parentElement?.matches(":hover, :focus-within")) return;
+      const remaining = track.scrollWidth - track.clientWidth;
+      if (remaining <= 1) return;
+      if (track.scrollLeft >= remaining - 2) {
+        track.scrollTo({ left: 0 });
+      } else {
+        const first = track.children[0]?.getBoundingClientRect();
+        const second = track.children[1]?.getBoundingClientRect();
+        if (first && second) track.scrollBy({ left: second.left - first.left });
+      }
+    }, 3200);
+
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [paused, reducedMotion]);
 
   function scrollBrands(direction: number) {
     const track = trackRef.current;
@@ -20,7 +60,14 @@ export function BrandCarousel() {
 
   return (
     <section className="brand-section section-wrap" aria-labelledby="brand-title">
-      <h2 id="brand-title">Marcas que trabalhamos</h2>
+      <div className="brand-heading">
+        <h2 id="brand-title">Marcas que trabalhamos</h2>
+        {!reducedMotion && brands.length > 1 && (
+          <button className="brand-autoplay" type="button" onClick={() => setPaused((value) => !value)}>
+            {paused ? "Retomar rolagem" : "Pausar rolagem"}
+          </button>
+        )}
+      </div>
       <div className="brand-carousel">
         <button type="button" aria-label="Marcas anteriores" onClick={() => scrollBrands(-1)}>‹</button>
         <ul className="brand-track" ref={trackRef}>

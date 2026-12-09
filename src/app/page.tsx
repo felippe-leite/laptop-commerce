@@ -12,6 +12,7 @@ type HomePageProps = {
   searchParams: Promise<{
     brand?: string | string[];
     category?: string | string[];
+    pagina?: string | string[];
     price?: string | string[];
     query?: string | string[];
     sort?: string | string[];
@@ -19,9 +20,11 @@ type HomePageProps = {
 };
 
 export default async function Home({ searchParams }: HomePageProps) {
-  const { brand, category, price, query, sort } = await searchParams;
+  const { brand, category, pagina, price, query, sort } = await searchParams;
   const firstValue = (value?: string | string[]) =>
     Array.isArray(value) ? value[0] : value;
+  const requestedPage = Number(firstValue(pagina));
+  const initialPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const requestedCategory = firstValue(category);
   const initialCategory =
     requestedCategory === "gamer" || requestedCategory === "estudo" || requestedCategory === "trabalho"
@@ -35,7 +38,8 @@ export default async function Home({ searchParams }: HomePageProps) {
         <HeroSection />
         <UseProfiles />
         <CatalogSection
-          key={JSON.stringify([initialCategory, firstValue(brand), firstValue(price), firstValue(query), firstValue(sort)])}
+          key={JSON.stringify([initialPage, initialCategory, firstValue(brand), firstValue(price), firstValue(query), firstValue(sort)])}
+          initialPage={initialPage}
           initialBrand={firstValue(brand) ?? "all"}
           initialCategory={initialCategory}
           initialPriceRange={firstValue(price) ?? "all"}

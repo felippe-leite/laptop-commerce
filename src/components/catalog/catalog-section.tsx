@@ -11,7 +11,10 @@ type CatalogFilter = "todos" | ProductCategory;
 type PriceRange = "all" | "up-to-2000" | "2000-to-4000" | "4000-to-6000" | "over-6000";
 type SortOrder = "recommended" | "price-asc" | "price-desc" | "name";
 
+const productsPerPage = 6;
+
 type CatalogSectionProps = {
+  initialPage: number;
   initialBrand: string;
   initialCategory: CatalogFilter;
   initialPriceRange: string;
@@ -76,6 +79,7 @@ function isSortOrder(value: string): value is SortOrder {
 }
 
 export function CatalogSection({
+  initialPage,
   initialBrand,
   initialCategory,
   initialPriceRange,
@@ -88,6 +92,7 @@ export function CatalogSection({
     [products],
   );
 
+  const [filtersChanged, setFiltersChanged] = useState(false);
   const [activeFilter] = useState<CatalogFilter>(initialCategory);
   const [query, setQuery] = useState(initialQuery);
   const [requestedBrand, setSelectedBrand] = useState(
@@ -142,6 +147,26 @@ export function CatalogSection({
     });
   }, [activeFilter, priceRange, products, query, selectedBrand, sortOrder]);
 
+  const pageCount = Math.ceil(filteredProducts.length / productsPerPage);
+  const page = filtersChanged ? 1 : Math.min(initialPage, Math.max(1, pageCount));
+  const pageStart = (page - 1) * productsPerPage;
+  const visibleProducts = filteredProducts.slice(pageStart, pageStart + productsPerPage);
+  const visiblePageNumbers = Array.from(
+    { length: Math.min(5, pageCount) },
+    (_, index) => Math.max(1, Math.min(page - 2, pageCount - 4)) + index,
+  );
+
+  function pageHref(nextPage: number) {
+    const params = new URLSearchParams();
+    if (activeFilter !== "todos") params.set("category", activeFilter);
+    if (selectedBrand !== "all") params.set("brand", selectedBrand);
+    if (priceRange !== "all") params.set("price", priceRange);
+    if (query.trim()) params.set("query", query.trim());
+    if (sortOrder !== "recommended") params.set("sort", sortOrder);
+    if (nextPage > 1) params.set("pagina", String(nextPage));
+    return params.size ? `/?${params}#catalogo` : "/#catalogo";
+  }
+
   const hasActiveFilters =
     activeFilter !== "todos" ||
     query.trim() !== "" ||
@@ -181,7 +206,7 @@ export function CatalogSection({
         </div>
       </div>
 
-      <form action="/#catalogo" className="catalog-tools" method="get">
+      <form action="/#catalogo" className="catalog-tools" method="get" onChange={() => setFiltersChanged(true)}>
         <input type="hidden" name="category" value={activeFilter} />
         <div className="catalog-tools-primary">
           <nav className="filter-list" aria-label="Filtrar notebooks por categoria">
@@ -259,17 +284,31 @@ export function CatalogSection({
           {filteredProducts.length === 1
             ? "1 notebook encontrado"
             : `${filteredProducts.length} notebooks encontrados`}
+          {pageCount > 1 && ` · Mostrando ${pageStart + 1}–${pageStart + visibleProducts.length}`}
         </p>
       </form>
 
       {filteredProducts.length > 0 ? (
         <div className={`product-grid${filteredProducts.length === 1 ? " product-grid-single" : ""}`} aria-live="polite">
-          {filteredProducts.map((product) => (
+          {visibleProducts.map((product) => (
             <ProductCard key={`${product.brand}-${product.name}`} product={product} />
           ))}
         </div>
       ) : (
         <p className="empty-state">Nenhum notebook encontrado. Tente outro termo ou categoria.</p>
+      )}
+      {pageCount > 1 && (
+        <nav className="catalog-pagination" aria-label="Páginas do catálogo">
+          {page > 1 && <Link href={pageHref(page - 1)} aria-label="Página anterior">‹</Link>}
+          {visiblePageNumbers.map((number) =>
+            number === page ? (
+              <span key={number} aria-current="page" aria-label={`Página ${number} de ${pageCount}`}>{number}</span>
+            ) : (
+              <Link key={number} href={pageHref(number)} aria-label={`Página ${number}`}>{number}</Link>
+            ),
+          )}
+          {page < pageCount && <Link href={pageHref(page + 1)} aria-label="Próxima página">›</Link>}
+        </nav>
       )}
       <div className="catalog-footnote">
         <span className="footnote-icon">i</span>

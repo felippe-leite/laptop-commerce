@@ -14,6 +14,7 @@ type ProductGalleryProps = {
 export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = images[activeIndex];
+  const aspectRatio = images[0].width / images[0].height;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lensRef = useRef<HTMLSpanElement>(null);
 
@@ -23,13 +24,22 @@ export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps
 
     const photo = event.currentTarget.getBoundingClientRect();
     const lensRadius = lens.offsetWidth / 2;
+    const scale = Math.min(photo.width / activeImage.width, photo.height / activeImage.height);
+    const imageWidth = activeImage.width * scale;
+    const imageHeight = activeImage.height * scale;
     const x = event.clientX - photo.left;
     const y = event.clientY - photo.top;
+    const imageX = x - (photo.width - imageWidth) / 2;
+    const imageY = y - (photo.height - imageHeight) / 2;
+    if (imageX < 0 || imageY < 0 || imageX > imageWidth || imageY > imageHeight) {
+      hideLens();
+      return;
+    }
     const magnification = 2;
 
     lens.style.transform = `translate(${x - lensRadius}px, ${y - lensRadius}px)`;
-    lens.style.backgroundSize = `${photo.width * magnification}px ${photo.height * magnification}px`;
-    lens.style.backgroundPosition = `${lensRadius - x * magnification}px ${lensRadius - y * magnification}px`;
+    lens.style.backgroundSize = `${imageWidth * magnification}px ${imageHeight * magnification}px`;
+    lens.style.backgroundPosition = `${lensRadius - imageX * magnification}px ${lensRadius - imageY * magnification}px`;
     lens.dataset.visible = "true";
   }
 
@@ -38,12 +48,16 @@ export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps
   }
 
   function stepImage(direction: number) {
+    hideLens();
     setActiveIndex((index) => (index + direction + images.length) % images.length);
   }
 
   return (
     <div className="product-detail-gallery">
-      <div className="product-detail-image-wrap">
+      <div
+        className="product-detail-image-wrap"
+        style={{ aspectRatio, width: `min(100%, ${520 * aspectRatio}px, ${65 * aspectRatio}svh)` }}
+      >
         <button
           className="product-detail-image-button"
           type="button"
@@ -56,16 +70,25 @@ export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps
             dialogRef.current?.showModal();
           }}
         >
-          <Image
-            key={activeImage.src}
-            className="product-detail-image"
-            src={activeImage.src}
-            alt={`Foto ${activeIndex + 1} de ${brand} ${name}`}
-            width={activeImage.width}
-            height={activeImage.height}
-            loading="eager"
-            sizes="(max-width: 800px) 100vw, 55vw"
-          />
+          {images.map((photo, index) => {
+            const distance = Math.abs(activeIndex - index);
+            if (distance > 1 && distance < images.length - 1) return null;
+
+            return (
+              <Image
+                key={photo.src}
+                className="product-detail-image"
+                data-active={index === activeIndex}
+                src={photo.src}
+                alt={index === activeIndex ? `Foto ${index + 1} de ${brand} ${name}` : ""}
+                aria-hidden={index !== activeIndex}
+                width={photo.width}
+                height={photo.height}
+                loading="eager"
+                sizes="(max-width: 800px) 100vw, 55vw"
+              />
+            );
+          })}
           <span
             ref={lensRef}
             className="gallery-inspection-lens"
