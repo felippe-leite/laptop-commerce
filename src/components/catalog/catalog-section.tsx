@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { products, type ProductCategory } from "@/data/products";
+import type { ProductCategory } from "@/data/products";
+import { useCatalog } from "@/lib/catalog-context";
 import { ProductCard } from "@/components/catalog/product-card";
 import { WHATSAPP_CATALOG_URL } from "@/lib/whatsapp";
 
@@ -21,7 +22,8 @@ type CatalogSectionProps = {
 const filters: { id: CatalogFilter; label: string }[] = [
   { id: "todos", label: "Todos" },
   { id: "gamer", label: "Gamer" },
-  { id: "estudo", label: "Estudo & Trabalho" },
+  { id: "estudo", label: "Estudo" },
+  { id: "trabalho", label: "Trabalho" },
 ];
 
 const priceRanges: { id: PriceRange; label: string }[] = [
@@ -80,16 +82,18 @@ export function CatalogSection({
   initialQuery,
   initialSortOrder,
 }: CatalogSectionProps) {
+  const { products } = useCatalog();
   const brands = useMemo(
     () => [...new Set(products.map((product) => product.brand))].sort((a, b) => a.localeCompare(b, "pt-BR")),
-    [],
+    [products],
   );
 
   const [activeFilter] = useState<CatalogFilter>(initialCategory);
   const [query, setQuery] = useState(initialQuery);
-  const [selectedBrand, setSelectedBrand] = useState(
-    initialBrand === "all" || brands.includes(initialBrand) ? initialBrand : "all",
+  const [requestedBrand, setSelectedBrand] = useState(
+    initialBrand,
   );
+  const selectedBrand = brands.includes(requestedBrand) ? requestedBrand : "all";
   const [priceRange, setPriceRange] = useState<PriceRange>(
     isPriceRange(initialPriceRange) ? initialPriceRange : "all",
   );
@@ -136,7 +140,7 @@ export function CatalogSection({
       }
       return a.name.localeCompare(b.name, "pt-BR");
     });
-  }, [activeFilter, priceRange, query, selectedBrand, sortOrder]);
+  }, [activeFilter, priceRange, products, query, selectedBrand, sortOrder]);
 
   const hasActiveFilters =
     activeFilter !== "todos" ||

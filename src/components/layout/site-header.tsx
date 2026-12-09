@@ -1,6 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { WHATSAPP_CATALOG_URL } from "@/lib/whatsapp";
+import { CartButton } from "@/components/cart/cart-button";
+import {
+  InstagramIcon,
+  WhatsAppIcon,
+} from "@/components/icons/site-icons";
+import { SiteNavigation } from "@/components/layout/site-navigation";
+import { INSTAGRAM_URL, WHATSAPP_DIRECT_URL } from "@/lib/whatsapp";
 
 export function SiteHeader() {
   return (
@@ -15,13 +21,30 @@ export function SiteHeader() {
           priority
         />
       </Link>
-      <nav className="main-nav" aria-label="Navegação principal">
-        <Link href="/#catalogo">Notebooks</Link>
-        <Link href="/#sobre">Por que comprar aqui?</Link>
-      </nav>
-      <a className="header-cta" href={WHATSAPP_CATALOG_URL} target="_blank" rel="noopener noreferrer">
-        Catálogo WhatsApp <span aria-hidden="true">↗</span>
-      </a>
+      <SiteNavigation />
+      <div className="header-actions">
+        <a
+          className="header-social-link"
+          href={WHATSAPP_DIRECT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Conversar pelo WhatsApp"
+        >
+          <WhatsAppIcon />
+          <span>WhatsApp</span>
+        </a>
+        <a
+          className="header-social-link"
+          href={INSTAGRAM_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Visitar Instagram da Castro Notebooks"
+        >
+          <InstagramIcon />
+          <span>Instagram</span>
+        </a>
+        <CartButton />
+      </div>
     </header>
   );
 }

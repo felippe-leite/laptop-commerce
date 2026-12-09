@@ -1,4 +1,6 @@
-export type ProductCategory = "gamer" | "estudo";
+import publishedCatalog from "./published-catalog.json";
+
+export type ProductCategory = "gamer" | "estudo" | "trabalho";
 
 export type ProductDetails = {
   extraSpecs?: string[];
@@ -61,7 +63,7 @@ function getProductGallery(
   }));
 }
 
-export const products: Product[] = [
+const originalProducts: Product[] = [
   {
     brand: "Lenovo",
     name: "LOQ 15",
@@ -197,7 +199,7 @@ export const products: Product[] = [
     description: "Notebook com Ryzen 5, SSD NVMe e gráficos Radeon.",
     price: "R$ 2.299,00",
     previousPrice: "R$ 2.550,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "Ryzen 5",
     specs: ["Ryzen 5 5500U", "8 GB DDR4", "SSD NVMe 256 GB", "Radeon Graphics 2 GB", "Tela 15,6” Full HD"],
     image: "/images/ideapad-3-ryzen5.jpg",
@@ -219,7 +221,7 @@ export const products: Product[] = [
     description: "Notebook com Ryzen 7, armazenamento NVMe e teclado numérico.",
     price: "R$ 2.499,00",
     previousPrice: "R$ 2.650,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "Ryzen 7",
     specs: ["Ryzen 7 4800H", "12 GB DDR4", "SSD NVMe 256 GB", "Radeon RX Vega 7", "Tela 15,6” Full HD", "Wi-Fi e Bluetooth"],
     image: "/images/asus-vivobook-ryzen7.jpg",
@@ -329,7 +331,7 @@ export const products: Product[] = [
     description: "Notebook com Intel Core i5 de 13ª geração e 16 GB de memória.",
     price: "R$ 3.150,00",
     previousPrice: "R$ 3.250,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "Intel 13ª geração",
     specs: ["Intel Core i5-13420H", "16 GB DDR5", "SSD NVMe 512 GB", "Intel UHD Graphics", "Tela 15,6” Full HD"],
     image: "/images/lenovo-3-slim.jpg",
@@ -373,7 +375,7 @@ export const products: Product[] = [
     description: "Modelo conversível 2 em 1, com tela Full HD de 14 polegadas.",
     price: "R$ 2.499,00",
     previousPrice: "R$ 2.650,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "2 em 1",
     specs: ["Intel Core i7 10ª geração", "8 GB DDR4", "SSD NVMe 256 GB", "Tela 14” Full HD", "Wi-Fi e Bluetooth"],
     image: "/images/lenovo-ideapad-flex.jpg",
@@ -395,7 +397,7 @@ export const products: Product[] = [
     description: "MacBook Air com chip M2, tela de 13,3 polegadas e teclado retroiluminado.",
     price: "R$ 5.250,00",
     previousPrice: "R$ 5.500,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "Apple M2",
     specs: ["Chip Apple M2", "8 GB RAM", "SSD 256 GB", "Tela 13,3”", "Teclado retroiluminado", "Bluetooth"],
     image: "/images/macbook-air-2022-m2.jpg",
@@ -439,7 +441,7 @@ export const products: Product[] = [
     description: "Notebook com Ryzen 7, 12 GB de memória e SSD NVMe.",
     price: "R$ 2.599,00",
     previousPrice: "R$ 2.850,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "Ryzen 7",
     specs: ["Ryzen 7 5700U", "12 GB DDR4", "SSD NVMe 256 GB", "Tela 15,6”", "Modelo A515-45"],
     image: "/images/acer-aspire-5-ryzen7.jpg",
@@ -453,7 +455,7 @@ export const products: Product[] = [
     description: "Notebook com Intel Core i5 de 11ª geração e teclado retroiluminado.",
     price: "R$ 2.199,00",
     previousPrice: "R$ 2.450,00",
-    category: ["estudo"],
+    category: ["estudo", "trabalho"],
     tag: "Intel 11ª geração",
     specs: ["Intel Core i5-1135G7", "8 GB DDR4", "SSD NVMe 256 GB", "Tela 15,6” Full HD", "Teclado retroiluminado"],
     image: "/images/dell-inspiron-15-3511.jpg",
@@ -470,3 +472,7 @@ export const products: Product[] = [
     },
   },
 ];
+
+const { products: publishedProducts }: { products: Product[] | null } = publishedCatalog as { products: Product[] | null };
+
+export const products = publishedProducts ?? originalProducts;

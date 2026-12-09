@@ -1,8 +1,11 @@
-export const WHATSAPP_CATALOG_URL = "https://wa.me/c/556190223408";
+export const WHATSAPP_NUMBER = "556190223408";
+export const WHATSAPP_DIRECT_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
+export const WHATSAPP_CATALOG_URL = `https://wa.me/c/${WHATSAPP_NUMBER}`;
+export const INSTAGRAM_URL = "https://www.instagram.com/castroinfor/";
 
 export function getWhatsAppMessageUrl(message: string) {
   const phone = (
-    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "556190223408"
+    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || WHATSAPP_NUMBER
   ).replace(/\D/g, "");
 
   return phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : null;

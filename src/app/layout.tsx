@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
+import Script from "next/script";
+import { CartDrawer } from "@/components/cart/cart-drawer";
+import { CartProvider } from "@/components/cart/cart-provider";
+import { CatalogProvider } from "@/lib/catalog-context";
+import { readCatalog } from "@/lib/catalog-server";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Castro Notebooks — tecnologia para sua rotina",
@@ -7,14 +14,49 @@ export const metadata: Metadata = {
     "Encontre seu próximo notebook. Confira os modelos disponíveis e fale com a gente pelo WhatsApp.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { products } = await readCatalog();
+
   return (
     <html lang="pt-BR" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        <Script id="home-reload-scroll" strategy="beforeInteractive">
+          {`
+            (() => {
+              const [navigation] = performance.getEntriesByType("navigation");
+              if (location.pathname !== "/" || navigation?.type !== "reload") return;
+
+              const previousRestoration = history.scrollRestoration;
+              history.scrollRestoration = "manual";
+
+              if (location.hash) {
+                history.replaceState(history.state, "", location.pathname + location.search);
+              }
+
+              const resetScroll = () => {
+                window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+                history.scrollRestoration = previousRestoration;
+              };
+
+              if (document.readyState === "complete") {
+                resetScroll();
+              } else {
+                window.addEventListener("pageshow", resetScroll, { once: true });
+              }
+            })();
+          `}
+        </Script>
+        <CatalogProvider catalog={{ products }}>
+          <CartProvider>
+            {children}
+            <CartDrawer />
+          </CartProvider>
+        </CatalogProvider>
+      </body>
     </html>
   );
 }

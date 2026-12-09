@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 export function HeroSection() {
   return (
     <section className="hero">
@@ -12,27 +10,51 @@ export function HeroSection() {
         </p>
         <div className="hero-actions">
           <a className="button button-dark" href="#catalogo">Explorar notebooks <span aria-hidden="true">↓</span></a>
-          <span className="hero-note"><span className="note-star">✳</span> Atendimento próximo, sem complicação</span>
-        </div>
-        <div className="hero-proof">
-          <div className="proof-avatars" aria-hidden="true"><span>R</span><span>M</span><span>A</span></div>
-          <span><strong>Atendimento de verdade</strong><br />Ajuda para escolher o modelo certo</span>
         </div>
       </div>
       <div className="hero-visual">
-        <div className="hero-image">
-          <Image
-            src="https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=85"
-            alt="Notebook aberto sobre uma mesa"
-            fill
-            priority
-            sizes="(max-width: 640px) 100vw, 50vw"
-            className="hero-photo"
-          />
+        <div className="hero-laptop-stage" aria-hidden="true">
+          <div className="hero-laptop-glow" />
+          <div className="hero-laptop-shadow" />
+          <span className="hero-laptop-orbit" />
+          <div className="hero-laptop">
+            <div className="hero-laptop-screen">
+              <span className="hero-laptop-camera" />
+              <div className="hero-laptop-display">
+                <span className="hero-screen-shine" />
+                <div className="hero-screen-brand">
+                  <span className="hero-screen-mark">
+                    <i /><i /><i /><i />
+                  </span>
+                  <strong>CASTRO</strong>
+                  <small>NOTEBOOKS</small>
+                </div>
+              </div>
+            </div>
+            <div className="hero-laptop-hinge" />
+            <div className="hero-laptop-base">
+              <div className="hero-laptop-keyboard">
+                {Array.from({ length: 4 }, (_, row) => (
+                  <div className="hero-keyboard-row" key={row}>
+                    {Array.from({ length: 12 }, (_, key) => (
+                      <i key={key} />
+                    ))}
+                  </div>
+                ))}
+                <div className="hero-keyboard-row hero-keyboard-row-bottom">
+                  <i className="hero-keyboard-wide" />
+                  <i />
+                  <i />
+                  <i className="hero-keyboard-spacebar" />
+                  <i />
+                  <i />
+                  <i className="hero-keyboard-wide" />
+                </div>
+              </div>
+              <div className="hero-laptop-trackpad" />
+            </div>
+          </div>
         </div>
-        <div className="image-label"><span className="label-dot" /> Tecnologia que acompanha você</div>
-        <div className="hero-sticker"><span>✦</span><strong>Seu próximo<br />começa aqui.</strong></div>
-        <span className="hero-scribble" aria-hidden="true">✳</span>
       </div>
     </section>
   );

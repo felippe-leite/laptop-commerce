@@ -1,0 +1,139 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getProductSlug, products, type Product } from "@/data/products";
+import { adminCookie, catalogConfigured, catalogRequest, isCatalogAdmin, supabaseRequest } from "@/lib/catalog-server";
+
+export async function loginCatalog(_previous: string, form: FormData) {
+  if (!catalogConfigured()) return "O acesso ao painel ainda não foi configurado.";
+  const email = form.get("email");
+  const password = form.get("password");
+  if (typeof email !== "string" || typeof password !== "string" || email.length > 254 || password.length > 128) {
+    return "Informe o e-mail e a senha.";
+  }
+
+  try {
+    const response = await supabaseRequest("/auth/v1/token?grant_type=password", process.env.SUPABASE_PUBLISHABLE_KEY ?? "", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim(), password }),
+    });
+    if (response.status === 429) return "Muitas tentativas. Aguarde antes de tentar novamente.";
+    if (!response.ok) return "E-mail ou senha inválidos.";
+    const session = await response.json() as { access_token?: string; expires_in?: number; user?: { id: string } };
+    if (!session.access_token || !session.expires_in || session.user?.id !== process.env.CATALOG_ADMIN_USER_ID) {
+      return "E-mail ou senha inválidos.";
+    }
+    (await cookies()).set(adminCookie, session.access_token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: session.expires_in,
+    });
+  } catch {
+    return "Não foi possível entrar agora. Tente novamente.";
+  }
+  redirect("/gerenciar");
+}
+
+export async function logoutCatalog() {
+  (await cookies()).delete(adminCookie);
+  redirect("/gerenciar");
+}
+
+function validText(value: unknown, limit: number, required = false): value is string {
+  return typeof value === "string" && value.length <= limit && (!required || value.trim().length > 0);
+}
+
+function validList(value: unknown, limit: number, min = 0): value is string[] {
+  return Array.isArray(value) && value.length >= min && value.length <= 35 &&
+    value.every((item) => validText(item, limit, true));
+}
+
+function validPrice(value: unknown): value is string {
+  return typeof value === "string" && /^R\$\s(?:[1-9]\d{0,2}(?:\.\d{3}){1,2}|\d{1,3}),\d{2}$/.test(value) &&
+    Number(value.replace(/\D/g, "")) > 0;
+}
+
+export async function createCatalogProduct(draft: Omit<Product, "image" | "imageAlt" | "imageDimensions">) {
+  if (!await isCatalogAdmin()) return "Sessão expirada. Entre novamente para cadastrar.";
+  if (!draft || !validText(draft.brand, 40, true) || !validText(draft.name, 80, true) ||
+    !validText(draft.description, 700, true) || !validText(draft.tag, 24, true) ||
+    !validPrice(draft.price) || (draft.previousPrice !== "" && !validPrice(draft.previousPrice)) ||
+    !Array.isArray(draft.category) || !draft.category.length || draft.category.length > 3 ||
+    !draft.category.every((item) => ["estudo", "trabalho", "gamer"].includes(item)) ||
+    !validList(draft.specs, 100, 3)) return "Confira os dados e as especificações do produto.";
+
+  const details = draft.details;
+  if (!details || !validText(details.condition, 150) || !validText(details.battery, 150) ||
+    !validText(details.warranty, 150) || !validList(details.includedItems, 350) ||
+    !validList(details.installedSoftware, 350) || !validList(details.extraSpecs, 600)) {
+    return "Confira as informações adicionais do produto.";
+  }
+
+  if (!Array.isArray(draft.gallery) || !draft.gallery.length || draft.gallery.length > 6 ||
+    !draft.gallery.every((photo) => photo && typeof photo.src === "string" &&
+      /^data:image\/(webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(photo.src) &&
+      [photo.width, photo.height].every((size) => Number.isInteger(size) && size > 0 && size <= 1000)) ||
+    draft.gallery.reduce((total, photo) => total + photo.src.length, 0) > 450_000) {
+    return "As fotos excederam o limite. Tente usar menos imagens.";
+  }
+
+  const slug = getProductSlug(draft);
+  if (!slug || products.some((product) => getProductSlug(product) === slug)) {
+    return "Já existe um produto com esta marca e este modelo.";
+  }
+  const [cover] = draft.gallery;
+  const product: Product = {
+    brand: draft.brand,
+    name: draft.name,
+    description: draft.description,
+    tag: draft.tag,
+    category: draft.category,
+    price: draft.price,
+    previousPrice: draft.previousPrice,
+    specs: draft.specs,
+    details: {
+      condition: details.condition, battery: details.battery, warranty: details.warranty,
+      includedItems: details.includedItems, installedSoftware: details.installedSoftware, extraSpecs: details.extraSpecs,
+    },
+    gallery: draft.gallery.map(({ src, width, height }) => ({ src, width, height })),
+    image: cover.src,
+    imageAlt: `${draft.brand} ${draft.name}`,
+    imageDimensions: { width: cover.width, height: cover.height },
+  };
+
+  try {
+    const response = await catalogRequest("", { method: "POST", body: JSON.stringify({ slug, product }) });
+    if (response.status === 409) return "Já existe um produto com esta marca e este modelo.";
+    if (!response.ok) return "Não foi possível cadastrar o produto.";
+  } catch {
+    return "Não foi possível cadastrar o produto. Tente novamente.";
+  }
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function changeCatalogVisibility(slug: string, restore: boolean) {
+  if (!await isCatalogAdmin()) return "Sessão expirada. Entre novamente para alterar o catálogo.";
+  if (typeof slug !== "string" || !/^[a-z0-9-]{1,130}$/.test(slug)) return "Produto inválido.";
+  const original = products.some((product) => getProductSlug(product) === slug);
+  if (restore && !original) return "Produto original não encontrado.";
+
+  try {
+    const response = original && !restore
+      ? await catalogRequest("", {
+          method: "POST",
+          headers: { Prefer: "resolution=ignore-duplicates" },
+          body: JSON.stringify({ slug, product: null }),
+        })
+      : await catalogRequest(`?slug=eq.${slug}`, { method: "DELETE" });
+    if (!response.ok) return "Não foi possível atualizar o catálogo.";
+  } catch {
+    return "Não foi possível atualizar o catálogo. Tente novamente.";
+  }
+  revalidatePath("/", "layout");
+  return null;
+}

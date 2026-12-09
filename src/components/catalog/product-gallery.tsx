@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import type { ProductGalleryImage } from "@/data/products";
 
 type ProductGalleryProps = {
@@ -14,9 +14,32 @@ type ProductGalleryProps = {
 export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = images[activeIndex];
-  const showNextImage = () => {
-    setActiveIndex((index) => (index + 1) % images.length);
-  };
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const lensRef = useRef<HTMLSpanElement>(null);
+
+  function inspectPhoto(event: PointerEvent<HTMLButtonElement>) {
+    const lens = lensRef.current;
+    if (!lens || event.pointerType !== "mouse") return;
+
+    const photo = event.currentTarget.getBoundingClientRect();
+    const lensRadius = lens.offsetWidth / 2;
+    const x = event.clientX - photo.left;
+    const y = event.clientY - photo.top;
+    const magnification = 2;
+
+    lens.style.transform = `translate(${x - lensRadius}px, ${y - lensRadius}px)`;
+    lens.style.backgroundSize = `${photo.width * magnification}px ${photo.height * magnification}px`;
+    lens.style.backgroundPosition = `${lensRadius - x * magnification}px ${lensRadius - y * magnification}px`;
+    lens.dataset.visible = "true";
+  }
+
+  function hideLens() {
+    lensRef.current?.removeAttribute("data-visible");
+  }
+
+  function stepImage(direction: number) {
+    setActiveIndex((index) => (index + direction + images.length) % images.length);
+  }
 
   return (
     <div className="product-detail-gallery">
@@ -24,10 +47,17 @@ export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps
         <button
           className="product-detail-image-button"
           type="button"
-          aria-label={`Mostrar próxima foto de ${brand} ${name}`}
-          onClick={showNextImage}
+          aria-label={`Ampliar foto de ${brand} ${name}`}
+          aria-haspopup="dialog"
+          onPointerMove={inspectPhoto}
+          onPointerLeave={hideLens}
+          onClick={() => {
+            hideLens();
+            dialogRef.current?.showModal();
+          }}
         >
           <Image
+            key={activeImage.src}
             className="product-detail-image"
             src={activeImage.src}
             alt={`Foto ${activeIndex + 1} de ${brand} ${name}`}
@@ -36,12 +66,60 @@ export function ProductGallery({ brand, name, tag, images }: ProductGalleryProps
             loading="eager"
             sizes="(max-width: 800px) 100vw, 55vw"
           />
-          <span className="product-detail-image-next-indicator" aria-hidden="true">
-            →
+          <span
+            ref={lensRef}
+            className="gallery-inspection-lens"
+            style={{ backgroundImage: `url("${activeImage.src}")` }}
+            aria-hidden="true"
+          />
+          <span className="gallery-zoom-icon" aria-hidden="true">
+            <span className="magnifier" />
           </span>
         </button>
+        {images.length > 1 && (
+          <>
+            <button className="gallery-photo-arrow gallery-photo-prev" type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)}>
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button className="gallery-photo-arrow gallery-photo-next" type="button" aria-label="Próxima foto" onClick={() => stepImage(1)}>
+              <span aria-hidden="true">›</span>
+            </button>
+          </>
+        )}
         <span className="product-tag">{tag}</span>
       </div>
+
+      <dialog
+        className="gallery-dialog"
+        ref={dialogRef}
+        aria-label={`Fotos ampliadas de ${brand} ${name}`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialogRef.current?.close();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") stepImage(-1);
+          if (event.key === "ArrowRight") stepImage(1);
+        }}
+      >
+        <div className="gallery-dialog-content">
+          <button className="gallery-close" type="button" aria-label="Fechar foto ampliada" onClick={() => dialogRef.current?.close()}>×</button>
+          <Image
+            className="gallery-expanded-image"
+            src={activeImage.src}
+            alt={`Foto ${activeIndex + 1} de ${brand} ${name}`}
+            width={activeImage.width}
+            height={activeImage.height}
+            sizes="92vw"
+          />
+          {images.length > 1 && (
+            <div className="gallery-controls">
+              <button type="button" aria-label="Foto anterior" onClick={() => stepImage(-1)}>←</button>
+              <span aria-live="polite">{activeIndex + 1} / {images.length}</span>
+              <button type="button" aria-label="Próxima foto" onClick={() => stepImage(1)}>→</button>
+            </div>
+          )}
+        </div>
+      </dialog>
 
       {images.length > 1 && (
         <div

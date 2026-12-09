@@ -1,3 +1,6 @@
+import { ShoppingGuide } from "@/components/sections/shopping-guide";
+import { UseProfiles } from "@/components/sections/use-profiles";
+import { BrandCarousel } from "@/components/sections/brand-carousel";
 import { CatalogSection } from "@/components/catalog/catalog-section";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -21,7 +24,7 @@ export default async function Home({ searchParams }: HomePageProps) {
     Array.isArray(value) ? value[0] : value;
   const requestedCategory = firstValue(category);
   const initialCategory =
-    requestedCategory === "gamer" || requestedCategory === "estudo"
+    requestedCategory === "gamer" || requestedCategory === "estudo" || requestedCategory === "trabalho"
       ? requestedCategory
       : "todos";
 
@@ -30,14 +33,18 @@ export default async function Home({ searchParams }: HomePageProps) {
       <SiteHeader />
       <main>
         <HeroSection />
+        <UseProfiles />
         <CatalogSection
+          key={JSON.stringify([initialCategory, firstValue(brand), firstValue(price), firstValue(query), firstValue(sort)])}
           initialBrand={firstValue(brand) ?? "all"}
           initialCategory={initialCategory}
           initialPriceRange={firstValue(price) ?? "all"}
           initialQuery={firstValue(query) ?? ""}
           initialSortOrder={firstValue(sort) ?? "recommended"}
         />
+        <BrandCarousel />
         <BenefitsSection />
+        <ShoppingGuide />
         <ContactSection />
       </main>
       <SiteFooter />

@@ -1,14 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getProductSlug, type Product } from "@/data/products";
-import { openWhatsApp } from "@/lib/whatsapp";
+import { ProductPurchaseActions } from "@/components/catalog/product-purchase-actions";
 
 type ProductCardProps = {
   product: Product;
 };
 
 export function ProductCard({ product }: ProductCardProps) {
-  const message = `Olá! Tenho interesse no ${product.brand} ${product.name} (${product.price}). Pode me passar mais informações?`;
   const productUrl = `/produtos/${getProductSlug(product)}`;
 
   return (
@@ -43,14 +42,12 @@ export function ProductCard({ product }: ProductCardProps) {
       </Link>
       <div className="product-info product-card-footer">
         <div className="product-bottom">
-          <div>
+          <div className="product-card-price">
             <span className="price-label">A partir de</span>
             <strong className="product-price">{product.price}</strong>
-            <del className="product-previous-price">{product.previousPrice}</del>
+            {product.previousPrice && <del className="product-previous-price">{product.previousPrice}</del>}
           </div>
-          <button className="button product-cta" type="button" onClick={() => openWhatsApp(message)}>
-            Consultar <span aria-hidden="true">↗</span>
-          </button>
+          <ProductPurchaseActions product={product} layout="card" />
         </div>
       </div>
     </article>

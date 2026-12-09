@@ -1,20 +1,22 @@
 # Castro Notebooks — catálogo online
 
-Landing page construída com Next.js, React e TypeScript. Inclui catálogo pesquisável, filtros por perfil, marca e preço, páginas de detalhes para cada notebook e contato pelo WhatsApp.
+Landing page construída com Next.js, React e TypeScript. Inclui catálogo pesquisável, filtros por perfil, marca e preço, páginas de detalhes, contatos por WhatsApp, Instagram e e-mail, e carrinho persistido no navegador com finalização do pedido pelo WhatsApp.
 
 ## Organização do código
 
 - `src/app/`: rota principal, páginas de detalhes em `/produtos/[slug]`, layout e estilos globais.
 - `src/components/layout/`: cabeçalho e rodapé.
 - `src/components/sections/`: hero, benefícios e chamada para contato.
-- `src/components/catalog/`: catálogo interativo, cartões e galeria de fotos nas páginas de detalhes.
+- `src/components/catalog/`: catálogo interativo, cartões, ações de compra e galerias de fotos.
+- `src/components/cart/`: estado compartilhado, botão e painel do carrinho.
+- `src/components/icons/`: ícones SVG usados na navegação e nas ações de compra.
 - `src/data/`: dados, especificações e informações complementares dos notebooks.
 - `src/lib/`: utilitários compartilhados, como a integração com WhatsApp.
 
 ## Rodar localmente
 
 1. Instale as dependências com `npm install`.
-2. Copie `.env.example` para `.env.local` e informe o número do WhatsApp em `NEXT_PUBLIC_WHATSAPP_NUMBER`, com código do país, DDD e número (somente dígitos).
+2. O WhatsApp da loja já está configurado. Se precisar alterá-lo, copie `.env.example` para `.env.local` e informe `NEXT_PUBLIC_WHATSAPP_NUMBER` com código do país, DDD e número (somente dígitos).
 3. Inicie o servidor com `npm run dev` e abra `http://localhost:3000`.
 
 ## Antes de publicar
@@ -25,3 +27,11 @@ Landing page construída com Next.js, React e TypeScript. Inclui catálogo pesqu
 - Confirme disponibilidade e direitos de uso das imagens e fontes externas.
 
 Use `npm run lint` e `npm run build` para validar o projeto.
+## Configurar a Área do lojista
+
+1. Crie um projeto Supabase e execute [supabase/catalog.sql](supabase/catalog.sql) no SQL Editor.
+2. Em Authentication, desative o cadastro público e crie a conta do lojista em Users, com e-mail confirmado. Copie o ID dessa conta.
+3. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVER_KEY` (chave secreta do projeto) e `CATALOG_ADMIN_USER_ID` no ambiente do deploy. Para testar localmente, use `.env.local`. Mantenha as chaves fora do Git e de variáveis `NEXT_PUBLIC_*`.
+4. Publique o código em um ambiente Next.js com servidor. O cliente acessa **Área do lojista** no rodapé e entra com o e-mail e senha cadastrados.
+
+Depois dessa configuração, cada cadastro ou remoção feito pelo lojista aparece nas próximas visitas ao catálogo. O catálogo atual serve de base, e as mudanças ficam no Supabase.
